@@ -5,7 +5,27 @@ export type Tienda = {
   nombre: string
   whatsapp: string
   logo_path: string | null
+  instagram: string | null
+  tiktok: string | null
+  facebook: string | null
+  direccion: string | null
 }
+
+/** Redes opcionales de la tienda: se guarda el usuario y el link se arma con `url`. Mismos patrones que la base. */
+export const REDES = {
+  instagram: { nombre: 'Instagram', url: 'https://instagram.com/', patron: /^[A-Za-z0-9._]{1,30}$/ },
+  tiktok: { nombre: 'TikTok', url: 'https://tiktok.com/@', patron: /^[A-Za-z0-9._]{2,24}$/ },
+  facebook: { nombre: 'Facebook', url: 'https://facebook.com/', patron: /^[A-Za-z0-9.-]{1,80}$/ },
+} as const
+export type Red = keyof typeof REDES
+
+/** Lo que pega el vendedor ("@pituca", "https://www.instagram.com/pituca/?hl=es") → "pituca". */
+export function aUsuario(texto: string) {
+  const limpio = texto.trim().replace(/[?#].*$/, '').replace(/\/+$/, '')
+  return limpio.slice(limpio.lastIndexOf('/') + 1).replace(/^@/, '')
+}
+
+export const linkMapa = (direccion: string) => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(direccion)}`
 
 const RESERVADAS = ['admin', 'login', 'panel', 'api']
 

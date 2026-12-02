@@ -2,6 +2,7 @@ import type { Session } from '@supabase/supabase-js'
 import { useEffect, useState } from 'react'
 import { useRuta } from './lib/ruta'
 import { supabase } from './lib/supabase'
+import Catalogo from './catalogo/Catalogo'
 import Login from './panel/Login'
 import Panel from './panel/Panel'
 
@@ -15,12 +16,10 @@ export default function App() {
   }, [])
 
   const ruta = useRuta()
+  // /<slug>, /<slug>/<producto> y /<slug>/carrito: el catálogo público, sin sesión.
   if (ruta !== '/' && ruta !== '/panel' && !ruta.startsWith('/panel/')) {
-    return (
-      <main className="p-4">
-        <p className="etiqueta">Catálogo en construcción</p>
-      </main>
-    )
+    const [, slug, sub = null] = ruta.split('/')
+    return <Catalogo key={slug} slug={slug} sub={sub} />
   }
 
   if (session === undefined) return null

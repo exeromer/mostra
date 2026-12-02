@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import {
+  aplicarIA,
+  expandirTalles,
   GENEROS,
   TALLES_RAPIDOS,
   sumarTalles,
@@ -75,7 +77,7 @@ export default function ProductoForm({ tiendaId, productoId, duplicar = false, c
     supabase
       .from('producto')
       .select(
-        'nombre, descripcion, precio, categoria_id, genero, categoria!inner(tienda_id), producto_color(id, nombre, orden, color_talle(talle, sin_stock, orden), color_foto(path, orden))',
+        'nombre, descripcion, precio, categoria_id, genero, categoria!inner(tienda_id), producto_color(id, nombre, orden, color_talle(talle, sin_stock, orden), color_foto(path, orden, destacada))',
       )
       .eq('id', productoId)
       .eq('categoria.tienda_id', tiendaId)
@@ -87,7 +89,7 @@ export default function ProductoForm({ tiendaId, productoId, duplicar = false, c
           nombre: string
           orden: number
           color_talle: { talle: string; sin_stock: boolean; orden: number }[]
-          color_foto: { path: string; orden: number }[]
+          color_foto: { path: string; orden: number; destacada: boolean }[]
         }
         const porOrden = (a: { orden: number }, b: { orden: number }) => a.orden - b.orden
         const colores = (p.producto_color as Fila[]).sort(porOrden)
@@ -124,7 +126,7 @@ export default function ProductoForm({ tiendaId, productoId, duplicar = false, c
             id: c.id,
             nombre: c.nombre,
             talles: c.color_talle.sort(porOrden).map(({ talle, sin_stock }) => ({ talle, sin_stock })),
-            fotos: c.color_foto.sort(porOrden).map(({ path }) => ({ key: path, path, vista: urlPublica(rutaGrilla(path)) })),
+            fotos: c.color_foto.sort(porOrden).map(({ path, destacada }) => ({ key: path, path, destacada, vista: urlPublica(rutaGrilla(path)) })),
           })),
         })
       })
@@ -190,6 +192,8 @@ export default function ProductoForm({ tiendaId, productoId, duplicar = false, c
             )
           ) : (
             <div className="flex flex-col gap-6">
+              {!productoId && <RellenarIA datos={datos} categorias={categorias} onRellenar={setDatos} />}
+
               <Campo id="p-nombre" label="Nombre" error={errores.nombre}>
                 <input
                   id="p-nombre"
@@ -326,6 +330,51 @@ export default function ProductoForm({ tiendaId, productoId, duplicar = false, c
   )
 }
 
+/** Descripción libre → la IA propone los campos, que quedan editables; nada se guarda solo (SRS 3.4.4). */
+function RellenarIA(props: { datos: Datos; categorias: { id: string; nombre: string }[]; onRellenar: (d: Datos) => void }) {
+  const [texto, setTexto] = useState('')
+  const [estado, setEstado] = useState<'' | 'cargando' | 'listo' | 'limite' | 'error'>('')
+  const mensajes = {
+    '': '',
+    cargando: '',
+    listo: 'Listo. Revisá los campos, poné el precio y sumá las fotos.',
+    limite: 'Llegaste al límite de usos de IA por hoy. Podés cargar los datos a mano.',
+    error: 'No pudimos completar los campos. Probá de nuevo o cargalos a mano.',
+  }
+
+  async function rellenar() {
+    setEstado('cargando')
+    const { data, error } = await supabase.functions.invoke('rellenar-ia', {
+      body: { texto, categorias: props.categorias.map((c) => c.nombre) },
+    })
+    if (error) return setEstado((error as { context?: Response }).context?.status === 429 ? 'limite' : 'error')
+    props.onRellenar(aplicarIA(props.datos, data, props.categorias))
+    setEstado('listo')
+  }
+
+  return (
+    <div className="border border-ink p-3">
+      <label htmlFor="p-ia" className="etiqueta mb-2 block">
+        Describí el producto
+      </label>
+      <textarea
+        id="p-ia"
+        className="campo h-24 py-2"
+        value={texto}
+        maxLength={500}
+        placeholder="Ej: remera oversize de algodón, negra y blanca, talles S a XL"
+        onChange={(e) => setTexto(e.target.value)}
+      />
+      <button type="button" className="boton mt-3 w-full" onClick={rellenar} disabled={!texto.trim() || estado === 'cargando'}>
+        {estado === 'cargando' ? 'Completando' : 'Rellenar con IA'}
+      </button>
+      <p aria-live="polite" className={`mt-2 text-sm ${estado === 'listo' ? 'text-graphite' : 'text-red-700'}`}>
+        {mensajes[estado]}
+      </p>
+    </div>
+  )
+}
+
 function BloqueColor(props: {
   color: ColorForm
   numero: number
@@ -340,7 +389,7 @@ function BloqueColor(props: {
   const errTalles = errores[`${color.key}.talles`]
 
   function agregarOtro() {
-    props.onCambiar({ talles: sumarTalles(color.talles, [otro.slice(0, 10)]) })
+    props.onCambiar({ talles: sumarTalles(color.talles, expandirTalles([otro])) })
     setOtro('')
   }
 
@@ -449,8 +498,8 @@ function BloqueColor(props: {
           className="campo min-w-0"
           value={otro}
           maxLength={10}
-          placeholder="Otro talle"
-          aria-label="Otro talle"
+          placeholder="Talle o rango, ej: 28 al 50"
+          aria-label="Otro talle o rango"
           onChange={(e) => setOtro(e.target.value)}
           onKeyDown={(e) => {
             if (e.key === 'Enter') {
@@ -562,7 +611,7 @@ async function guardar(d: Datos, productoId: string | null, tiendaId: string, fo
     await Promise.all(
       lista
         .filter(({ f }) => f.path)
-        .map(async ({ f, orden }) => ok(await supabase.from('color_foto').update({ orden }).eq('path', f.path!))),
+        .map(async ({ f, orden }) => ok(await supabase.from('color_foto').update({ orden, destacada: !!f.destacada }).eq('path', f.path!))),
     )
     const filas = await Promise.all(
       lista
@@ -574,7 +623,7 @@ async function guardar(d: Datos, productoId: string | null, tiendaId: string, fo
           subidas.push(path, rutaGrilla(path))
           ok(await supabase.storage.from('fotos').upload(path, detalle, opciones))
           ok(await supabase.storage.from('fotos').upload(rutaGrilla(path), grilla, opciones))
-          return { color_id: colorId, path, orden }
+          return { color_id: colorId, path, orden, destacada: !!f.destacada }
         }),
     )
     if (filas.length) ok(await supabase.from('color_foto').insert(filas))

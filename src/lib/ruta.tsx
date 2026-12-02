@@ -13,14 +13,15 @@ export function useRuta() {
   return useSyncExternalStore(suscribir, () => location.pathname.replace(/\/+$/, '') || '/')
 }
 
-export function ir(ruta: string, { reemplazar = false } = {}) {
+/** arriba: volver al principio de la página (no hace falta al abrir un panel encima de una lista). */
+export function ir(ruta: string, { reemplazar = false, arriba }: { reemplazar?: boolean; arriba?: boolean } = {}) {
   history[reemplazar ? 'replaceState' : 'pushState'](null, '', ruta)
   dispatchEvent(new PopStateEvent('popstate'))
-  if (!reemplazar) scrollTo(0, 0)
+  if (arriba ?? !reemplazar) scrollTo(0, 0)
 }
 
 /** <a> que navega sin recargar; Ctrl/Cmd + clic sigue abriendo otra pestaña. */
-export function Enlace(props: ComponentProps<'a'> & { href: string }) {
+export function Enlace({ arriba = true, ...props }: ComponentProps<'a'> & { href: string; arriba?: boolean }) {
   return (
     <a
       {...props}
@@ -28,7 +29,7 @@ export function Enlace(props: ComponentProps<'a'> & { href: string }) {
         props.onClick?.(e)
         if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
         e.preventDefault()
-        ir(props.href)
+        ir(props.href, { arriba })
       }}
     />
   )

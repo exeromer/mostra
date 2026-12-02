@@ -1,6 +1,14 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { aSlug, aWhatsapp, errorSlug } from './tienda.ts'
+import { REDES, aSlug, aUsuario, aWhatsapp, errorSlug } from './tienda.ts'
+
+test('aUsuario', () => {
+  assert.equal(aUsuario(' @pituca.ropa '), 'pituca.ropa')
+  assert.equal(aUsuario('https://www.instagram.com/pituca/?hl=es'), 'pituca')
+  assert.equal(aUsuario('tiktok.com/@pituca_ok'), 'pituca_ok')
+  assert.equal(aUsuario(''), '')
+  assert.ok(!REDES.instagram.patron.test(aUsuario('pituca ropa')))
+})
 
 test('aSlug', () => {
   assert.equal(aSlug('  Ropa de Ñandú!! '), 'ropa-de-nandu')

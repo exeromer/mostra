@@ -59,9 +59,14 @@ export default function FotosColor({ fotos, etiqueta, error, errorId, onCambiar 
               type="button"
               className="relative block w-full bg-bone"
               onClick={() => setEditando(f.key)}
-              aria-label={`Foto ${i + 1}${i === 0 ? ', principal' : ''}: ajustar o quitar`}
+              aria-label={`Foto ${i + 1}${i === 0 ? ', principal' : ''}${f.destacada ? ', destacada' : ''}: ajustar o quitar`}
             >
               <img src={f.vista} alt="" className="aspect-[4/5] w-full object-cover" />
+              {f.destacada && (
+                <span aria-hidden="true" className="absolute top-0 right-0 bg-paper/80 px-1 text-xs">
+                  ★
+                </span>
+              )}
               {i === 0 && <span className="absolute inset-x-0 bottom-0 bg-paper/80 py-0.5 text-center text-xs">Principal</span>}
             </button>
           </li>
@@ -92,7 +97,11 @@ export default function FotosColor({ fotos, etiqueta, error, errorId, onCambiar 
           </li>
         )}
       </ul>
-      {procesando > 0 && <p className="mt-2 text-xs text-graphite">Mejorando y comprimiendo las fotos…</p>}
+      {procesando > 0 ? (
+        <p className="mt-2 text-xs text-graphite">Mejorando y comprimiendo las fotos…</p>
+      ) : (
+        fotos.length > 0 && <p className="mt-2 text-xs text-graphite">Tocá una foto para ajustarla o destacarla (★) en la portada del catálogo.</p>
+      )}
       {aviso && <p className="mt-2 text-sm text-red-700">{aviso}</p>}
       {error && (
         <p id={errorId} role="alert" className="mt-2 text-sm text-red-700">
@@ -144,6 +153,7 @@ function EditorFoto(props: {
   const [mejorar, setMejorar] = useState(nueva?.mejorar ?? true)
   const [recortar, setRecortar] = useState(nueva?.recorte != null)
   const [posicion, setPosicion] = useState(nueva?.recorte ?? 0.5)
+  const [destacada, setDestacada] = useState(!!foto.destacada)
   const [base, setBase] = useState('') // detalle sin recorte, para la vista previa
   const [ocupado, setOcupado] = useState(false)
   const [error, setError] = useState('')
@@ -173,12 +183,12 @@ function EditorFoto(props: {
 
   async function listo() {
     const recorte = recortar ? posicion : null
-    if (!nueva || (mejorar === nueva.mejorar && recorte === nueva.recorte)) return props.onCerrar()
+    if (!nueva || (mejorar === nueva.mejorar && recorte === nueva.recorte)) return props.onListo({ ...foto, destacada })
     setOcupado(true)
     try {
       const r = await procesarFoto(nueva.original, { mejorar, recorte })
       URL.revokeObjectURL(foto.vista)
-      props.onListo({ ...foto, vista: URL.createObjectURL(r.grilla), nueva: { ...nueva, ...r, mejorar, recorte } })
+      props.onListo({ ...foto, destacada, vista: URL.createObjectURL(r.grilla), nueva: { ...nueva, ...r, mejorar, recorte } })
     } catch (err) {
       setError(mensaje(err))
       setOcupado(false)
@@ -247,6 +257,10 @@ function EditorFoto(props: {
               )}
             </>
           )}
+          <label className="chip self-start has-checked:bg-ink has-checked:text-paper has-focus-visible:outline-2 has-focus-visible:outline-cobalt">
+            <input type="checkbox" className="sr-only" checked={destacada} onChange={(e) => setDestacada(e.target.checked)} />
+            Destacar en la portada del catálogo
+          </label>
           {error && (
             <p role="alert" className="text-sm text-red-700">
               {error}

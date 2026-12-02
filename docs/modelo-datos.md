@@ -9,11 +9,11 @@ Todas las PK son `uuid default gen_random_uuid()`. Todas las tablas llevan `crea
 
 | Tabla | Columnas | Claves y restricciones |
 |---|---|---|
-| `tienda` | `owner_id`, `slug`, `nombre`, `whatsapp`, `logo_path` | `owner_id` FK `auth.users` **unique** (un vendedor = una tienda). `slug` unique, `^[a-z0-9]+(-[a-z0-9]+)*$`, 3 a 40 caracteres, distinto de `admin`, `login`, `panel`, `api`. `nombre` 1 a 60. `whatsapp` `^549[0-9]{10}$`. `logo_path` null |
+| `tienda` | `owner_id`, `slug`, `nombre`, `whatsapp`, `logo_path` | `owner_id` FK `auth.users` **unique** (un vendedor = una tienda). `slug` unique, `^[a-z0-9]+(-[a-z0-9]+)*$`, 3 a 40 caracteres, distinto de `admin`, `login`, `panel`, `api`. `nombre` 1 a 60. `whatsapp` `^549[0-9]{10}$`. `logo_path` null. Opcionales (null): `instagram`, `tiktok`, `facebook` (solo el usuario, sin @ ni URL) y `direccion` (hasta 120) |
 | `categoria` | `tienda_id`, `nombre`, `orden` | FK `tienda` on delete cascade. `unique (tienda_id, nombre)`. `nombre` 1 a 40 |
 | `producto` | `categoria_id`, `nombre`, `descripcion`, `precio`, `genero`, `visible` | FK `categoria` **on delete restrict** (3.4.2.2). `nombre` 1 a 80. `descripcion` null, hasta 300. `precio integer > 0` (pesos). `visible boolean default true` |
 | `producto_color` | `producto_id`, `nombre`, `orden` | FK `producto` on delete cascade. `unique (producto_id, nombre)`. `nombre` 1 a 30 |
-| `color_foto` | `color_id`, `path`, `orden` | FK `producto_color` on delete cascade. `path` único. Máximo 5 por color (trigger) |
+| `color_foto` | `color_id`, `path`, `orden`, `destacada` | FK `producto_color` on delete cascade. `path` único. Máximo 5 por color (trigger). `destacada boolean default false`: va a la portada del catálogo |
 | `color_talle` | `color_id`, `talle`, `sin_stock`, `orden` | FK `producto_color` on delete cascade. `unique (color_id, talle)`. `talle` 1 a 10. `sin_stock boolean default false` |
 
 `genero` es un tipo enum: `create type genero as enum ('hombre','mujer','nino','nina','unisex')`. La interfaz muestra «Niño» y «Niña».
@@ -68,5 +68,5 @@ Escribir la política de `insert` con `with check`, y la de `update` con `using`
 
 ## Fuera de esta migración
 
-- `ia_uso (tienda_id, dia, usos)` para limitar la IA por día (3.4.4.5). Se agrega con la Edge Function de IA.
+- `ia_uso (tienda_id, dia, usos)`, PK `(tienda_id, dia)`, para limitar la IA por día (3.4.4.5): migración `*_ia_uso.sql`. Solo lectura para el dueño; se escribe con `usar_ia(limite)`, `security definer`, que suma un uso de forma atómica y devuelve `false` si la tienda llegó al límite. El día se cuenta en hora de Argentina.
 - El carrito no va a la base: vive en `localStorage`, separado por slug (3.4.7.3).

@@ -34,7 +34,7 @@
 
 /* Rótulos y navegación: Caption 4 en mayúsculas con tracking. */
 @utility etiqueta {
-  @apply text-xs font-medium tracking-[0.033em] uppercase;
+  @apply text-sm font-medium tracking-[0.033em] uppercase;
 }
 
 /* Botón neutro: sin relleno de color, alto táctil de 44 px. */
@@ -53,5 +53,5 @@
 
 /* Opción seleccionable (género, talles rápidos): 44 px de alto. */
 @utility chip {
-  @apply inline-flex min-h-11 cursor-pointer items-center border border-ink px-3 text-sm transition duration-300 ease-base hover:bg-bone;
+  @apply inline-flex min-h-11 cursor-pointer items-center border border-ink px-3 text-base transition duration-300 ease-base hover:bg-bone;
 }
