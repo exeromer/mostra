@@ -32,8 +32,9 @@ export default function Panel({ session }: { session: Session }) {
       })
   }, [session.user.id])
 
-  // /panel/productos/nuevo y /panel/productos/<id> abren el panel del producto sobre la lista.
-  const abierto = ruta.match(/^\/panel\/productos\/([\w-]+)$/)?.[1] ?? null
+  // /panel/productos/nuevo, /panel/productos/<id> y /panel/productos/<id>/duplicar abren el panel del producto sobre la lista.
+  const productoRuta = ruta.match(/^\/panel\/productos\/([\w-]+)(\/duplicar)?$/)
+  const abierto = productoRuta?.[1] ?? null
   const seccion = abierto ? '/panel' : SECCIONES.some((s) => s.ruta === ruta) ? ruta : '/panel'
   useEffect(() => {
     if (!abierto && seccion !== ruta) ir(seccion, { reemplazar: true })
@@ -86,7 +87,7 @@ export default function Panel({ session }: { session: Session }) {
         ) : seccion === '/panel/tienda' ? (
           <DatosTienda tienda={tienda} userId={session.user.id} onGuardada={setTienda} />
         ) : (
-          <Productos tiendaId={tienda.id} abierto={abierto} />
+          <Productos tiendaId={tienda.id} abierto={abierto} duplicar={!!productoRuta?.[2]} />
         )}
       </main>
     </div>

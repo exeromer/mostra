@@ -5,6 +5,7 @@ import {
   sumarTalles,
   validarProducto,
   type ColorForm,
+  type FotoForm,
   type ProductoForm as Datos,
 } from '../lib/producto'
 import { extension, rutaGrilla } from '../lib/imagen'
@@ -14,6 +15,7 @@ import FotosColor from './FotosColor'
 type Props = {
   tiendaId: string
   productoId: string | null // null = nuevo
+  duplicar?: boolean // carga productoId como base de uno nuevo (SRS 3.4.5.4)
   categorias: { id: string; nombre: string }[]
   onCerrar: () => void
   onGuardado: () => void
@@ -29,8 +31,20 @@ const nuevoColor = (talles: ColorForm['talles'] = []): ColorForm => ({
 
 const urlPublica = (path: string) => supabase.storage.from('fotos').getPublicUrl(path).data.publicUrl
 
+/** Baja una foto ya subida y la deja como nueva, para que el duplicado tenga sus propios archivos. */
+async function copiarFoto(path: string): Promise<FotoForm> {
+  const bajar = async (p: string) => {
+    const r = await fetch(urlPublica(p))
+    if (!r.ok) throw new Error(r.statusText)
+    return r.blob()
+  }
+  const [detalle, grilla] = await Promise.all([bajar(path), bajar(rutaGrilla(path))])
+  const original = new File([detalle], 'foto', { type: detalle.type })
+  return { key: crypto.randomUUID(), vista: URL.createObjectURL(grilla), nueva: { original, detalle, grilla, mejorar: false, recorte: null } }
+}
+
 /** Panel lateral en PC, pantalla completa en el celular. <dialog> da foco atrapado y Esc. */
-export default function ProductoForm({ tiendaId, productoId, categorias, onCerrar, onGuardado }: Props) {
+export default function ProductoForm({ tiendaId, productoId, duplicar = false, categorias, onCerrar, onGuardado }: Props) {
   const dialogo = useRef<HTMLDialogElement>(null)
   const [datos, setDatos] = useState<Datos | null>(productoId ? null : { ...VACIO, colores: [nuevoColor()] })
   // Después del primer intento de guardar, los errores se recalculan en cada cambio.
@@ -66,7 +80,7 @@ export default function ProductoForm({ tiendaId, productoId, categorias, onCerra
       .eq('id', productoId)
       .eq('categoria.tienda_id', tiendaId)
       .maybeSingle()
-      .then(({ data: p, error }) => {
+      .then(async ({ data: p, error }) => {
         if (error || !p) return setErrorGeneral('No encontramos este producto. Puede que se haya eliminado.')
         type Fila = {
           id: string
@@ -76,7 +90,28 @@ export default function ProductoForm({ tiendaId, productoId, categorias, onCerra
           color_foto: { path: string; orden: number }[]
         }
         const porOrden = (a: { orden: number }, b: { orden: number }) => a.orden - b.orden
-        const colores = p.producto_color as Fila[]
+        const colores = (p.producto_color as Fila[]).sort(porOrden)
+        if (duplicar) {
+          try {
+            return setDatos({
+              nombre: `${p.nombre} (copia)`.slice(0, 80),
+              descripcion: p.descripcion ?? '',
+              precio: String(p.precio),
+              categoria_id: p.categoria_id,
+              genero: p.genero,
+              colores: await Promise.all(
+                colores.map(async (c) => ({
+                  key: crypto.randomUUID(),
+                  nombre: c.nombre,
+                  talles: c.color_talle.sort(porOrden).map(({ talle, sin_stock }) => ({ talle, sin_stock })),
+                  fotos: await Promise.all(c.color_foto.sort(porOrden).map((f) => copiarFoto(f.path))),
+                })),
+              ),
+            })
+          } catch {
+            return setErrorGeneral('No pudimos copiar las fotos. Revisá la conexión y probá de nuevo.')
+          }
+        }
         setFotosIniciales(colores.flatMap((c) => c.color_foto.map((f) => f.path)))
         setDatos({
           nombre: p.nombre,
@@ -84,7 +119,7 @@ export default function ProductoForm({ tiendaId, productoId, categorias, onCerra
           precio: String(p.precio),
           categoria_id: p.categoria_id,
           genero: p.genero,
-          colores: colores.sort(porOrden).map((c) => ({
+          colores: colores.map((c) => ({
             key: c.id,
             id: c.id,
             nombre: c.nombre,
@@ -93,7 +128,7 @@ export default function ProductoForm({ tiendaId, productoId, categorias, onCerra
           })),
         })
       })
-  }, [productoId, tiendaId])
+  }, [productoId, tiendaId, duplicar])
 
   function cambiar(cambios: Partial<Datos>) {
     setDatos((d) => d && { ...d, ...cambios })
@@ -110,7 +145,7 @@ export default function ProductoForm({ tiendaId, productoId, categorias, onCerra
     if (Object.keys(validarProducto(datos)).length) return
     setGuardando(true)
     try {
-      await guardar(datos, productoId, tiendaId, fotosIniciales)
+      await guardar(datos, duplicar ? null : productoId, tiendaId, fotosIniciales)
       onGuardado()
     } catch {
       setErrorGeneral('No pudimos guardar el producto. Revisá la conexión y probá de nuevo.')
@@ -118,7 +153,7 @@ export default function ProductoForm({ tiendaId, productoId, categorias, onCerra
     }
   }
 
-  const titulo = productoId ? 'Editar producto' : 'Nuevo producto'
+  const titulo = duplicar ? 'Duplicar producto' : productoId ? 'Editar producto' : 'Nuevo producto'
 
   return (
     <dialog

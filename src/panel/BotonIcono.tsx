@@ -1,5 +1,4 @@
 import type { ComponentProps } from 'react'
-import { Enlace } from '../lib/ruta'
 
 // Íconos de trazo fino (1 px), como pide DESIGN.md.
 const TRAZOS = {
@@ -31,14 +30,6 @@ export function BotonIcono({ icono, etiqueta, ...props }: ComponentProps<'button
     <button type="button" aria-label={etiqueta} title={etiqueta} className={CLASES} {...props}>
       <Icono nombre={icono} />
     </button>
-  )
-}
-
-export function EnlaceIcono({ icono, etiqueta, href }: { icono: NombreIcono; etiqueta: string; href: string }) {
-  return (
-    <Enlace href={href} aria-label={etiqueta} title={etiqueta} className={CLASES}>
-      <Icono nombre={icono} />
-    </Enlace>
   )
 }
 

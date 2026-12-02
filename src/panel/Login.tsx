@@ -18,7 +18,7 @@ export default function Login() {
       setYendo(false)
     }
   }
-
+ 
   return (
     <main className="flex min-h-dvh flex-col justify-between gap-12 p-4 md:grid md:grid-cols-2 md:grid-rows-[auto_1fr] md:p-8">
       <p className="etiqueta md:col-span-2">Para vendedores</p>
