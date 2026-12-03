@@ -17,3 +17,14 @@ npm run dev
 ```
 
 Las migraciones de la base van en `supabase/migrations` (`npx supabase migration new <nombre>`).
+
+## Publicar (Cloudflare Pages)
+
+1. Cloudflare → Workers & Pages → Create → Pages → Connect to Git → `exeromer/mostra`, rama `main`.
+2. Build command `npm run build`, output `dist` (`.node-version` fija Node 22).
+3. Variables de entorno (Production y Preview): `VITE_SUPABASE_URL` y `VITE_SUPABASE_PUBLISHABLE_KEY`. Vite las incrusta al compilar: si cambian, hay que volver a desplegar.
+4. Supabase → Authentication → URL Configuration: Site URL `https://<proyecto>.pages.dev` y en Redirect URLs `https://<proyecto>.pages.dev/**` y `https://*.<proyecto>.pages.dev/**` (previews).
+5. Google Cloud → pantalla de consentimiento de OAuth: si está en «Testing», solo entran los usuarios de prueba cargados ahí; para que entre cualquiera, publicarla.
+6. Edge Function de IA: `npx supabase functions deploy rellenar-ia` y `npx supabase secrets set GROQ_API_KEY=... IA_LIMITE_DIARIO=...`.
+
+Cada push a `main` despliega solo; otras ramas generan una preview.

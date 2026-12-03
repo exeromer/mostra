@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Enlace } from '../lib/ruta'
 import { supabase } from '../lib/supabase'
 
 export default function Login() {
@@ -39,6 +40,10 @@ export default function Login() {
             {error}
           </p>
         )}
+        <p className="text-sm text-graphite">
+          Al ingresar aceptás las <Enlace href="/terminos" className="underline hover:text-cobalt">condiciones</Enlace> y la{' '}
+          <Enlace href="/privacidad" className="underline hover:text-cobalt">política de privacidad</Enlace>.
+        </p>
       </div>
     </main>
   )

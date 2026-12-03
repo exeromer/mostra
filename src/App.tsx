@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import { useRuta } from './lib/ruta'
 import { supabase } from './lib/supabase'
 import Catalogo from './catalogo/Catalogo'
+import { Privacidad, Terminos } from './Legal'
 import Login from './panel/Login'
 import Panel from './panel/Panel'
 
@@ -16,6 +17,8 @@ export default function App() {
   }, [])
 
   const ruta = useRuta()
+  if (ruta === '/privacidad') return <Privacidad />
+  if (ruta === '/terminos') return <Terminos />
   // /<slug>, /<slug>/<producto> y /<slug>/carrito: el catálogo público, sin sesión.
   if (ruta !== '/' && ruta !== '/panel' && !ruta.startsWith('/panel/')) {
     const [, slug, sub = null] = ruta.split('/')

@@ -27,7 +27,7 @@ export function aUsuario(texto: string) {
 
 export const linkMapa = (direccion: string) => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(direccion)}`
 
-const RESERVADAS = ['admin', 'login', 'panel', 'api']
+const RESERVADAS = ['admin', 'login', 'panel', 'api', 'assets', 'privacidad', 'terminos']
 
 /** "Ropa de Ñandú" → "ropa-de-nandu" */
 export function aSlug(texto: string) {
