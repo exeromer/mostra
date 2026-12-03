@@ -3,9 +3,13 @@ import { Enlace } from '../lib/ruta'
 import { supabase } from '../lib/supabase'
 
 export default function Login() {
-  const [error, setError] = useState(() =>
-    new URLSearchParams(location.search).has('error') ? 'No pudimos completar el ingreso con Google. Probá de nuevo o contacta al administrador.' : '',
-  )
+  // Supabase devuelve el error en la query o en el hash; el detalle ayuda a diagnosticar (ej.: Brave).
+  const [error, setError] = useState(() => {
+    const p = new URLSearchParams(location.search.includes('error') ? location.search : location.hash.slice(1))
+    if (!p.has('error')) return ''
+    const detalle = p.get('error_description') ?? p.get('error')
+    return `No pudimos completar el ingreso con Google. Probá de nuevo o contactá al administrador. (${detalle})`
+  })
   const [yendo, setYendo] = useState(false)
 
   async function ingresar() {
