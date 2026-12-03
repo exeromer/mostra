@@ -177,7 +177,8 @@ export default function ProductoForm({ tiendaId, productoId, duplicar = false, c
           </button>
         </header>
 
-        <div className="flex-1 overflow-y-auto px-4 py-6 md:px-8">
+        {/* relative: los inputs sr-only (absolute) se ubican acá y no agrandan ni desplazan el dialog */}
+        <div className="relative flex-1 overflow-y-auto px-4 py-6 md:px-8">
           {!datos ? (
             errorGeneral ? (
               <p role="alert" className="text-sm text-red-700">
